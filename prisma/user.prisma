@@ -1,0 +1,320 @@
+
+//////////////////////////
+// USER
+//////////////////////////
+
+model User {
+  id          Int       @id @default(autoincrement())
+  name        String
+  email       String    @unique
+  password    String
+  profileimageurl String?
+  isActive    Boolean   @default(true)
+
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  
+  // Relations
+  patientRecords Patient[] @relation("PatientCreatedBy")
+  opdQueueEntries OpdQueueEntry[] @relation("OpdQueueCreatedBy")
+  completedOpdQueueEntries OpdQueueEntry[] @relation("OpdQueueCompletedBy")
+  visits Visit[] @relation("DoctorVisits")
+  doctorAppointments appointment[] @relation("DoctorAppointments")
+  createdIpdAdmissions IpdAdmission[] @relation("IpdAdmissionsCreatedBy")
+  attendingIpdAdmissions IpdAdmission[] @relation("IpdAdmissionsAttendingDoctor")
+  roles       UserRole[]
+  auditLogs   AuditLog[]
+}
+
+//////////////////////////
+// ROLE (Dynamic - Better than ENUM)
+//////////////////////////
+
+model Role {
+  id          Int       @id @default(autoincrement())
+  name        String    @unique   // ADMIN, DOCTOR, etc.
+  description String?
+
+  createdAt   DateTime  @default(now())
+
+  // Relations
+  users       UserRole[]
+  permissions RolePermission[]
+}
+
+//////////////////////////
+// USER ↔ ROLE (Many-to-Many)
+//////////////////////////
+
+model UserRole {
+  id       Int  @id @default(autoincrement())
+  userId   Int
+  roleId   Int
+
+  user     User @relation(fields: [userId], references: [id])
+  role     Role @relation(fields: [roleId], references: [id])
+
+  @@unique([userId, roleId])
+}
+
+//////////////////////////
+// PERMISSION (Advanced RBAC)
+//////////////////////////
+
+model Permission {
+  id          Int      @id @default(autoincrement())
+  name        String   @unique   // CREATE_PATIENT, VIEW_BILLING
+  description String?
+
+  createdAt   DateTime @default(now())
+
+  roles       RolePermission[]
+}
+
+//////////////////////////
+// ROLE ↔ PERMISSION
+//////////////////////////
+
+model RolePermission {
+  id            Int @id @default(autoincrement())
+  roleId        Int
+  permissionId  Int
+
+  role          Role       @relation(fields: [roleId], references: [id])
+  permission    Permission @relation(fields: [permissionId], references: [id])
+
+  @@unique([roleId, permissionId])
+}
+
+//////////////////////////
+// AUDIT LOG (MANDATORY FOR EMR 🔥)
+//////////////////////////
+
+model AuditLog {
+  id         Int      @id @default(autoincrement())
+  userId     Int
+  action     String   // CREATE, UPDATE, DELETE
+  entity     String   // Patient, Prescription
+  entityId   Int?
+  meta       Json?
+  createdAt  DateTime @default(now())
+
+  user       User     @relation(fields: [userId], references: [id])
+}
+
+
+model Patient {
+  id          Int      @id @default(autoincrement())
+  name        String
+  age         Int
+  gender      String
+  phone       String?
+  address     String?
+  weight      Float?
+  height      Float?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  
+  createdById Int
+  createdBy   User     @relation("PatientCreatedBy", fields: [createdById], references: [id])
+  opdQueueEntries OpdQueueEntry[]
+  visits      Visit[]
+  appointments appointment[]
+  ipdAdmissions IpdAdmission[]
+}
+
+model Bed {
+  id         Int      @id @default(autoincrement())
+  ward       String
+  room       String?
+  bedNumber  String
+  bedType    String?
+  floor      String?
+  status     String   @default("AVAILABLE")
+  notes      String?
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  admissions IpdAdmission[]
+
+  @@unique([ward, bedNumber])
+  @@index([status])
+}
+
+model IpdAdmission {
+  id                 Int      @id @default(autoincrement())
+  patientId          Int
+  bedId              Int
+  admittedById       Int
+  attendingDoctorId  Int?
+  reason             String?
+  diagnosis          String?
+  treatments         Json?
+  notes              String?
+  dischargeSummary   String?
+  admittedAt         DateTime @default(now())
+  dischargedAt       DateTime?
+  status             String   @default("ADMITTED")
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+
+  patient            Patient  @relation(fields: [patientId], references: [id])
+  bed                Bed      @relation(fields: [bedId], references: [id])
+  admittedBy         User     @relation("IpdAdmissionsCreatedBy", fields: [admittedById], references: [id])
+  attendingDoctor    User?    @relation("IpdAdmissionsAttendingDoctor", fields: [attendingDoctorId], references: [id])
+  prescriptions      IpdPrescription[]
+  bills              IpdBill[]
+
+  @@index([patientId])
+  @@index([bedId, status])
+  @@index([status, admittedAt])
+}
+
+model IpdPrescription {
+  id              Int      @id @default(autoincrement())
+  ipdAdmissionId  Int
+  name            String
+  description     String?
+  price           Float
+  qty             Int
+  unit            String
+  timesPerDay     String
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  ipdAdmission    IpdAdmission @relation(fields: [ipdAdmissionId], references: [id], onDelete: Cascade)
+
+  @@index([ipdAdmissionId])
+}
+
+model IpdBill {
+  id              Int      @id @default(autoincrement())
+  ipdAdmissionId  Int
+  amount          Float
+  details         Json?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  ipdAdmission    IpdAdmission @relation(fields: [ipdAdmissionId], references: [id], onDelete: Cascade)
+
+  @@index([ipdAdmissionId])
+}
+
+model OpdQueueEntry {
+  id           Int      @id @default(autoincrement())
+  queueDate    DateTime
+  tokenNumber  Int
+  status       String   @default("WAITING")
+  complaint    String?
+  notes        String?
+  completedAt  DateTime?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  patientId    Int
+  createdById  Int
+  completedById Int?
+
+  patient      Patient  @relation(fields: [patientId], references: [id])
+  createdBy    User     @relation("OpdQueueCreatedBy", fields: [createdById], references: [id])
+  completedBy  User?    @relation("OpdQueueCompletedBy", fields: [completedById], references: [id])
+  visit        Visit?
+  appointment  appointment?
+
+  @@unique([queueDate, tokenNumber])
+  @@index([queueDate, status])
+  @@index([patientId])
+}
+
+model Visit {
+  id            Int      @id @default(autoincrement())
+  patientId     Int
+  doctorId      Int
+  queueEntryId  Int?     @unique
+
+  visitDate     DateTime @default(now())
+
+  // Vitals
+  temperature   Float?
+  bloodPressure String?
+  pulse         Int?
+  weight        Float?
+
+  // SOAP Notes
+  subjective    String?
+  objective     String?
+  assessment    String?
+  plan          String?
+
+  // Prescriptions
+  prescriptions prescription[]
+  treatments     Json?
+  bills          bill[]
+
+  // Extra
+  notes         String?
+  woundImages   Json?
+
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  patient       Patient  @relation(fields: [patientId], references: [id])
+  doctor        User     @relation("DoctorVisits", fields: [doctorId], references: [id])
+  queueEntry    OpdQueueEntry? @relation(fields: [queueEntryId], references: [id])
+
+  @@index([patientId])
+  @@index([doctorId])
+}
+
+model prescription{
+    id Int @id @default(autoincrement())
+  visitId Int
+    name String
+    description String?
+    price Float
+    qty Int
+    unit String
+    timesPerDay String
+    createdAt DateTime @default(now())
+    updatedAt DateTime @updatedAt
+
+  visit Visit @relation(fields: [visitId], references: [id], onDelete: Cascade)
+
+  @@index([visitId])
+}
+
+model bill{
+    id Int @id @default(autoincrement())
+    visitId Int
+    amount Float
+    details Json?
+    createdAt DateTime @default(now())
+    updatedAt DateTime @updatedAt
+
+    visit Visit @relation(fields: [visitId], references: [id], onDelete: Cascade)
+
+  @@index([visitId])
+}
+
+model appointment {
+  id Int @id @default(autoincrement())
+  patientId Int
+  doctorId Int
+  appointmentDate DateTime
+  durationMinutes Int @default(15)
+  reason String?
+  status String @default("SCHEDULED")
+  checkedInAt DateTime?
+  cancelledAt DateTime?
+  cancelReason String?
+  queueEntryId Int? @unique
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  patient Patient @relation(fields: [patientId], references: [id])
+  doctor User @relation("DoctorAppointments", fields: [doctorId], references: [id])
+  queueEntry OpdQueueEntry? @relation(fields: [queueEntryId], references: [id])
+
+  @@index([patientId])
+  @@index([doctorId])
+}

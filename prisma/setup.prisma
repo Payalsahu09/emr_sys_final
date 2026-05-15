@@ -1,0 +1,36 @@
+model Medicine{
+    id Int @id @default(autoincrement())
+    name String
+    description String?
+    price Float
+    unit String
+    timesPerDay String
+    createdAt DateTime @default(now())
+    updatedAt DateTime @updatedAt
+}
+
+model treatment{
+    id Int @id @default(autoincrement())
+    name String
+    description String?
+    price Float
+    createdAt DateTime @default(now())
+    updatedAt DateTime @updatedAt
+}
+
+model clicnic{
+    id Int @id @default(autoincrement())
+    doctorname String
+    docqualification String
+    hname String
+    tagline String
+    address String
+    phone String
+    logoPath String?
+    footerText String?
+    signatureName String?
+    signatureTitle String?
+    qrText String?
+    createdAt DateTime @default(now())
+    updatedAt DateTime @updatedAt
+}

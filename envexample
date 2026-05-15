@@ -1,0 +1,5 @@
+# Database
+DATABASE_URL="postgresql://postgres:(password)@localhost:5432/dhiraj_emr"
+
+# Session (must be 32+ chars for production)
+SESSION_PASSWORD="replace-with-a-strong-32-plus-char-secret"
