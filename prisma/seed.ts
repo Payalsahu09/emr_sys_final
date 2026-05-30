@@ -209,4 +209,3 @@ seed()
     console.error("Seed failed:", error);
     await prisma.$disconnect();
     process.exit(1);
-  });
