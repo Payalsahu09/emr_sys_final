@@ -4,8 +4,8 @@
 // Get a free hosted Postgres database in seconds: `npx create-db`
 
 generator client {
-  provider = "prisma-client"
-  output   = "../src/generated/prisma"
+  provider = "prisma-client-js"
+  output   = "../src/generated/prisma/client"
 }
 
 datasource db {
@@ -278,92 +278,92 @@ model Visit {
   @@index([doctorId])
 }
 
-model prescription{
-    id Int @id @default(autoincrement())
-  visitId Int
-    name String
-    description String?
-    price Float
-    qty Int
-    unit String
-    timesPerDay String
-    createdAt DateTime @default(now())
-    updatedAt DateTime @updatedAt
+model prescription {
+  id          Int      @id @default(autoincrement())
+  visitId     Int
+  name        String
+  description String?
+  price       Float
+  qty         Int
+  unit        String
+  timesPerDay String
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
 
   visit Visit @relation(fields: [visitId], references: [id], onDelete: Cascade)
 
   @@index([visitId])
 }
 
-model bill{
-    id Int @id @default(autoincrement())
-    visitId Int
-    amount Float
-    details Json?
-    createdAt DateTime @default(now())
-    updatedAt DateTime @updatedAt
+model bill {
+  id        Int      @id @default(autoincrement())
+  visitId   Int
+  amount    Float
+  details   Json?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 
-    visit Visit @relation(fields: [visitId], references: [id], onDelete: Cascade)
+  visit Visit @relation(fields: [visitId], references: [id], onDelete: Cascade)
 
   @@index([visitId])
 }
 
 model appointment {
-  id Int @id @default(autoincrement())
-  patientId Int
-  doctorId Int
+  id              Int      @id @default(autoincrement())
+  patientId       Int
+  doctorId        Int
   appointmentDate DateTime
-  durationMinutes Int @default(15)
-  reason String?
-  status String @default("SCHEDULED")
-  checkedInAt DateTime?
-  cancelledAt DateTime?
-  cancelReason String?
-  queueEntryId Int? @unique
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  durationMinutes Int      @default(15)
+  reason          String?
+  status          String   @default("SCHEDULED")
+  checkedInAt     DateTime?
+  cancelledAt     DateTime?
+  cancelReason    String?
+  queueEntryId    Int?     @unique
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
 
-  patient Patient @relation(fields: [patientId], references: [id])
-  doctor User @relation("DoctorAppointments", fields: [doctorId], references: [id])
+  patient    Patient       @relation(fields: [patientId], references: [id])
+  doctor     User          @relation("DoctorAppointments", fields: [doctorId], references: [id])
   queueEntry OpdQueueEntry? @relation(fields: [queueEntryId], references: [id])
 
   @@index([patientId])
   @@index([doctorId])
 }
 
-model Medicine{
-    id Int @id @default(autoincrement())
-    name String
-    description String?
-    price Float
-    unit String
-    timesPerDay String
-    createdAt DateTime @default(now())
-    updatedAt DateTime @updatedAt
+model Medicine {
+  id          Int      @id @default(autoincrement())
+  name        String
+  description String?
+  price       Float
+  unit        String
+  timesPerDay String
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
 }
 
-model treatment{
-    id Int @id @default(autoincrement())
-    name String
-    description String?
-    price Float
-    createdAt DateTime @default(now())
-    updatedAt DateTime @updatedAt
+model treatment {
+  id          Int      @id @default(autoincrement())
+  name        String
+  description String?
+  price       Float
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
 }
 
-model clicnic{
-    id Int @id @default(autoincrement())
-    doctorname String
-    docqualification String
-    hname String
-    tagline String
-    address String
-    phone String
-    logoPath String?
-    footerText String?
-    signatureName String?
-    signatureTitle String?
-    qrText String?
-    createdAt DateTime @default(now())
-    updatedAt DateTime @updatedAt
+model clicnic {
+  id               Int      @id @default(autoincrement())
+  doctorname       String
+  docqualification String
+  hname            String
+  tagline          String
+  address          String
+  phone            String
+  logoPath         String?
+  footerText       String?
+  signatureName    String?
+  signatureTitle   String?
+  qrText           String?
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
 }
